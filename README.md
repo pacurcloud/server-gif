@@ -1,4 +1,4 @@
-# BotStickers (Python + PyQt6)
+# BotStickers en (Python + PyQt6) esta basado en ese proyecto 
 
 Bot de WhatsApp para crear stickers (estáticos, animados, con texto y con audio `#s+a`), convertir entre medios y generar paquetes GIF + audio (`#m-ga`), con interfaz gráfica en PyQt6 y modo consola (`--headless`).
 
