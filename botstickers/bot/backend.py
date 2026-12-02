@@ -31,9 +31,9 @@ class WhatsAppBackend(ABC):
         if self._on_message:
             self._on_message(msg)
 
-    # --- ciclo de vida (start no bloquea; emite eventos "status" y "qr" por el hub) ---
+    # --- ciclo de vida (start no bloquea; emite eventos "status", "qr" y "pairing_code" por el hub) ---
     @abstractmethod
-    def start(self) -> None: ...
+    def start(self, *, pairing_number: str = "") -> None: ...
 
     @abstractmethod
     def stop(self) -> None: ...

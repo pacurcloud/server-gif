@@ -19,10 +19,14 @@ class FakeBackend(WhatsAppBackend):
         self.groups: list[tuple[str, str]] = []  # (jid, nombre)
         self._timer: threading.Timer | None = None
 
-    def start(self) -> None:
+    def start(self, *, pairing_number: str = "") -> None:
         self.hub.emit("status", Status.STARTING)
-        self.hub.emit("qr", f"2@DEMO-{secrets.token_hex(24)},{secrets.token_hex(16)},1")
-        self.hub.emit("status", Status.WAITING_QR)
+        if pairing_number:
+            self.hub.emit("pairing_code", "CLAU-DGIF")
+            self.hub.emit("status", Status.WAITING_PAIRING_CODE)
+        else:
+            self.hub.emit("qr", f"2@DEMO-{secrets.token_hex(24)},{secrets.token_hex(16)},1")
+            self.hub.emit("status", Status.WAITING_QR)
         self._timer = threading.Timer(self.connect_delay, lambda: self.hub.emit("status", Status.CONNECTED))
         self._timer.daemon = True
         self._timer.start()

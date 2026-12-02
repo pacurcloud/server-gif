@@ -1,10 +1,11 @@
-"""Punto de entrada de BotStickers (GUI PyQt6 por defecto, --headless con QR en terminal, --demo)."""
+"""Punto de entrada de claud-gif: Panel Web seguro (por defecto) o consola (--headless)."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import logging
+import os
 import signal
 import sys
 from logging.handlers import RotatingFileHandler
@@ -30,14 +31,14 @@ def _configure_logging(paths: Paths, level_name: str) -> None:
         root.addHandler(console)
 
         file_handler = RotatingFileHandler(
-            paths.logs_dir / "botstickers.log", maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8"
+            paths.logs_dir / "claud-gif.log", maxBytes=2 * 1024 * 1024, backupCount=3, encoding="utf-8"
         )
         file_handler.setFormatter(fmt)
         root.addHandler(file_handler)
 
 
 def print_qr_terminal(qr_data: str) -> None:
-    """Imprime el QR en consola usando 'segno' si está disponible, o texto plano."""
+    """Imprime el QR en terminal usando 'segno' si está disponible, o texto plano."""
     print("\nEscanea este QR en WhatsApp → Dispositivos vinculados:\n")
     try:
         import segno  # type: ignore
@@ -49,8 +50,16 @@ def print_qr_terminal(qr_data: str) -> None:
     print()
 
 
-async def run_headless(service: BotService, *, demo: bool) -> int:
-    """Ejecuta el servicio en consola conectado a EventHub y cierra limpio con Ctrl+C / SIGTERM."""
+def print_pairing_code_terminal(code: str) -> None:
+    """Muestra el código de vinculación en consola sin guardarlo en el archivo de log."""
+    print("\n============================================")
+    print(f"Código de vinculación: {code}")
+    print("Ingrésalo en WhatsApp → Dispositivos vinculados → Vincular con número")
+    print("============================================\n")
+
+
+async def run_headless(service: BotService, *, demo: bool, pairing_number: str = "") -> int:
+    """Ejecuta claud-gif en consola conectado a EventHub y cierra limpio con Ctrl+C / SIGTERM."""
     log = logging.getLogger("botstickers.cli")
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -59,15 +68,15 @@ async def run_headless(service: BotService, *, demo: bool) -> int:
         try:
             loop.add_signal_handler(sig, stop_event.set)
         except (NotImplementedError, RuntimeError):
-            # En Windows el loop puede no soportar add_signal_handler
             signal.signal(sig, lambda *_args: loop.call_soon_threadsafe(stop_event.set))
 
     service.hub.subscribe("status", lambda st: log.info("Estado: %s", Status.LABELS.get(st, st)))
     service.hub.subscribe("qr", print_qr_terminal)
+    service.hub.subscribe("pairing_code", print_pairing_code_terminal)
 
-    log.info("Iniciando en modo --headless (demo=%s, rust_core=%s)", demo, HAS_RUST_CORE)
+    log.info("Iniciando claud-gif en --headless (demo=%s, rust_core=%s)", demo, HAS_RUST_CORE)
     try:
-        service.start()
+        service.start(pairing_number=pairing_number)
     except BotError as exc:
         log.error("%s", exc.user_message)
         return 1
@@ -82,17 +91,12 @@ async def run_headless(service: BotService, *, demo: bool) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="botstickers", description="BotStickers CLI / GUI")
-    parser.add_argument(
-        "--headless",
-        action="store_true",
-        help="Ejecuta en modo consola sin interfaz PyQt6 (muestra QR en terminal).",
-    )
-    parser.add_argument(
-        "--demo",
-        action="store_true",
-        help="Usa FakeBackend de prueba sin conectar a WhatsApp real.",
-    )
+    parser = argparse.ArgumentParser(prog="claud-gif", description="Bot de WhatsApp para stickers y #m-ga (Web + Headless).")
+    parser.add_argument("--headless", action="store_true", help="Ejecuta en consola sin panel web.")
+    parser.add_argument("--pairing-number", default="", help="Número con código de país para vincular con código (modo --headless).")
+    parser.add_argument("--demo", action="store_true", help="Usa FakeBackend simulado (sin WhatsApp).")
+    parser.add_argument("--host", default="127.0.0.1", help="Host del panel web (por defecto: 127.0.0.1).")
+    parser.add_argument("--port", type=int, default=8080, help="Puerto del panel web (por defecto: 8080).")
     parser.add_argument(
         "--log-level",
         default="INFO",
@@ -119,16 +123,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.headless:
         try:
-            return asyncio.run(run_headless(service, demo=args.demo))
+            return asyncio.run(run_headless(service, demo=args.demo, pairing_number=args.pairing_number))
         except KeyboardInterrupt:
             logging.getLogger("botstickers.cli").info("Interrumpido por el usuario.")
             service.stop()
             return 0
 
-    from botstickers.gui import run_gui
+    from botstickers.web import run_web
 
-    logging.getLogger("botstickers.cli").info("Iniciando GUI PyQt6 (demo=%s, rust_core=%s)", args.demo, HAS_RUST_CORE)
-    return run_gui(service, demo=args.demo)
+    token = os.environ.get("CLAUD_GIF_TOKEN", "")
+    logging.getLogger("botstickers.cli").info("Iniciando panel web en %s:%d (demo=%s)", args.host, args.port, args.demo)
+    return run_web(service, host=args.host, port=args.port, demo=args.demo, token=token)
 
 
 if __name__ == "__main__":
