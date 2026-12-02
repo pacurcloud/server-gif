@@ -1,3 +1,4 @@
-neonize>=0.3,<1      # conexión a WhatsApp (QR o código de vinculación)
-segno>=1.6           # genera QR en SVG (web) y en terminal (--headless)
-Pillow>=10.0         # extracción de frames de stickers animados
+neonize>=0.3,<1      # conexión a WhatsApp (QR / dispositivo vinculado)
+segno>=1.6           # dibujar el QR (neonize ya lo usa)
+Pillow>=10.0         # frames de stickers animados
+PyQt6>=6.6           # interfaz (aún por escribir, ver ESTADO.md)

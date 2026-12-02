@@ -61,7 +61,7 @@ class BotService:
         self.tools = Tools.locate(self.store.get().ffmpeg_dir)
         return self.tools
 
-    def start(self, *, pairing_number: str = "") -> None:
+    def start(self) -> None:
         if self.running:
             return
         self.hub.emit("status", Status.STARTING)
@@ -75,7 +75,7 @@ class BotService:
             self.dispatcher = Dispatcher(backend, self.store, self.paths, tools, self.hub)
             backend.set_message_handler(self.dispatcher.handle)
             self.backend = backend
-            backend.start(pairing_number=pairing_number)
+            backend.start()
         except BotError as exc:
             log.error("%s", exc)
             self._teardown()
@@ -98,7 +98,7 @@ class BotService:
         self.hub.emit("status", Status.DISCONNECTED)
 
     def logout(self) -> None:
-        """Desvincula este dispositivo de tu WhatsApp y borra la sesión y temporales locales."""
+        """Desvincula este dispositivo de tu WhatsApp y borra la sesión local."""
         backend = self.backend
         self._teardown()
         if backend:
@@ -108,7 +108,6 @@ class BotService:
                 log.exception("Error al cerrar la sesión")
         for f in self.paths.session_dir.glob("whatsapp.db*"):
             f.unlink(missing_ok=True)
-        cleanup_old_files(self.paths.temp_dir, 0)
         self.hub.emit("status", Status.LOGGED_OUT)
 
     def _teardown(self) -> None:

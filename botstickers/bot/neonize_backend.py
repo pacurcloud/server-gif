@@ -15,7 +15,7 @@ import threading
 from pathlib import Path
 from typing import Any, Optional
 
-from ..config import Paths, clean_number, valid_phone
+from ..config import Paths
 from ..errors import BotError
 from ..events import EventHub, Status
 from ..media.soundsticker import (
@@ -75,11 +75,9 @@ class NeonizeBackend(WhatsAppBackend):
         self._client: Any = None
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
-        self._pairing_number: str = ""
-        self._pairing_requested = False
 
     # ---------------------------------------------------------------- ciclo de vida
-    def start(self, *, pairing_number: str = "") -> None:
+    def start(self) -> None:
         try:
             import neonize.client  # noqa: F401
         except ImportError as exc:
@@ -87,11 +85,6 @@ class NeonizeBackend(WhatsAppBackend):
                 f"No se pudo importar neonize ({exc}). Ejecuta: pip install -r requirements.txt",
                 "neonize no está instalado.",
             ) from exc
-        cleaned = clean_number(pairing_number)
-        if pairing_number and not valid_phone(cleaned):
-            raise BotError("Número de teléfono inválido para vinculación.", "Ingresa un número válido con código de país (8 a 15 dígitos).")
-        self._pairing_number = cleaned
-        self._pairing_requested = False
         self._stop.clear()
         self._thread = threading.Thread(target=self._run, name="neonize", daemon=True)
         self._thread.start()
@@ -110,16 +103,6 @@ class NeonizeBackend(WhatsAppBackend):
 
             @client.qr
             def _on_qr(_c: Any, data: bytes) -> None:
-                if self._pairing_number and not self._pairing_requested:
-                    self._pairing_requested = True
-                    try:
-                        code = client.PairPhone(self._pairing_number, show_push_notification=True)
-                        log.info("Código de vinculación generado (oculto en logs por seguridad).")
-                        self.hub.emit("pairing_code", str(code))
-                        self.hub.emit("status", Status.WAITING_PAIRING_CODE)
-                        return
-                    except Exception:
-                        log.warning("No se pudo generar código de vinculación; se muestra QR como respaldo.")
                 self.hub.emit("qr", data.decode("utf-8", "ignore") if isinstance(data, bytes) else str(data))
                 self.hub.emit("status", Status.WAITING_QR)
 

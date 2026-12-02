@@ -15,7 +15,7 @@ from typing import Any
 
 log = logging.getLogger("botstickers.config")
 
-APP_NAME = "claud-gif"
+APP_NAME = "BotStickers"
 _NON_DIGITS = re.compile(r"\D")
 
 
@@ -34,8 +34,8 @@ def valid_phone(number: str) -> bool:
 
 
 def app_home() -> Path:
-    """Carpeta de datos del usuario (sesión, ajustes, salida). Sobrescribible con CLAUD_GIF_HOME."""
-    env = os.environ.get("CLAUD_GIF_HOME") or os.environ.get("BOTSTICKERS_HOME")
+    """Carpeta de datos del usuario (sesión, ajustes, salida). Sobrescribible con BOTSTICKERS_HOME."""
+    env = os.environ.get("BOTSTICKERS_HOME")
     if env:
         return Path(env).expanduser()
     if sys.platform == "win32":

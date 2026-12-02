@@ -14,7 +14,6 @@ class Status:
     DISCONNECTED = "disconnected"
     STARTING = "starting"
     WAITING_QR = "waiting_qr"
-    WAITING_PAIRING_CODE = "waiting_pairing_code"
     CONNECTED = "connected"
     LOGGED_OUT = "logged_out"
     ERROR = "error"
@@ -23,7 +22,6 @@ class Status:
         DISCONNECTED: "Desconectado",
         STARTING: "Iniciando…",
         WAITING_QR: "Esperando que escanees el QR",
-        WAITING_PAIRING_CODE: "Esperando código de vinculación",
         CONNECTED: "Conectado",
         LOGGED_OUT: "Sesión cerrada",
         ERROR: "Error",
@@ -31,7 +29,7 @@ class Status:
 
 
 class EventHub:
-    """Eventos: ``status`` (str), ``qr`` (str), ``pairing_code`` (str), ``file`` (Path)."""
+    """Eventos: ``status`` (str), ``qr`` (str), ``file`` (Path)."""
 
     def __init__(self) -> None:
         self._subs: dict[str, list[Callable[..., None]]] = defaultdict(list)
