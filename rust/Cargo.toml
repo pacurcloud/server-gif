@@ -1,0 +1,13 @@
+[package]
+name = "botstickers_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Módulo opcional en Rust (PyO3) para hashing rápido y prevalidación de archivos multimedia."
+
+[lib]
+name = "botstickers_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.22", features = ["extension-module"] }
+sha2 = "0.10"
